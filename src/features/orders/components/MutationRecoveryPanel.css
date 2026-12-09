@@ -1,0 +1,21 @@
+.mutation-recovery {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid #d97706;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.mutation-recovery h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.mutation-recovery p { margin: 8px 0; overflow-wrap: anywhere; }
+.mutation-recovery button {
+  margin: 8px 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #b45309;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  cursor: pointer;
+}
+.mutation-recovery button:disabled { opacity: .6; cursor: wait; }

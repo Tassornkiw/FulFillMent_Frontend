@@ -1,0 +1,9 @@
+.dayfirst-datetime-field label { display: flex; flex-direction: column; gap: 7px; color: #70819b; font-size: 10px; font-weight: 800; letter-spacing: .05em; }
+.dayfirst-datetime-field input { height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #d4dfed; border-radius: 9px; background: #fff; color: #26364f; font: inherit; font-size: 13px; font-weight: 500; letter-spacing: normal; outline: none; }
+.dayfirst-datetime-field input:focus { border-color: #3989e7; box-shadow: 0 0 0 3px #dbeafe; }
+.dayfirst-datetime-field { position: relative; }
+.dayfirst-datetime-controls { display: block; }
+.dayfirst-datetime-controls input[type="text"] { width: 226px; padding-right: 38px; }
+.dayfirst-datetime-button { position: absolute; right: 1px; bottom: 1px; display: grid; place-items: center; width: 34px; height: 38px; border: 0; border-radius: 0 8px 8px 0; background: white; color: #52627a; cursor: pointer; }
+.dayfirst-datetime-button svg { width: 17px; height: 17px; }
+.dayfirst-datetime-field input.dayfirst-datetime-picker { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }

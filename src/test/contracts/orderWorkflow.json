@@ -1,0 +1,220 @@
+{
+  "generatedBy": "tools/OrderStatusPreviewChecks (actual HTTP Backend / isolated database)",
+  "emptyOrders": {
+    "orders": [],
+    "tabs": {
+      "all": 0,
+      "awaitingConfirmation": 0,
+      "pending": 0,
+      "picking": 0,
+      "shipping": 0,
+      "completed": 0,
+      "cancelled": 0
+    },
+    "pagination": {
+      "page": 1,
+      "pageSize": 10,
+      "totalCount": 0,
+      "totalPages": 1
+    },
+    "pickLists": [],
+    "workflowPolicy": {
+      "maxShippingLabelOrders": 50
+    }
+  },
+  "pickingOrders": {
+    "orders": [
+      {
+        "orderId": 103,
+        "internalOrderNo": "QA-103",
+        "sourceOrderNo": "QA-SOURCE-103",
+        "externalOrderId": "QA-EXTERNAL-103",
+        "date": "2026-10-09 21:52",
+        "createdDate": "2026-10-09 21:52",
+        "updatedDate": "2026-10-09 21:52",
+        "trackingNumbers": [],
+        "channel": "QA Axtra",
+        "customer": "Synthetic Customer",
+        "customerPhone": null,
+        "shippingAddress": null,
+        "products": [
+          "Synthetic Product"
+        ],
+        "items": [
+          {
+            "orderItemId": 56,
+            "productId": null,
+            "externalProductId": null,
+            "sku": "QA-SKU",
+            "productName": "Synthetic Product",
+            "quantity": 1.000,
+            "unit": "piece",
+            "unitPrice": 10.00,
+            "discountAmount": 0.00,
+            "lineTotal": 10.00
+          }
+        ],
+        "total": 10.00,
+        "currencyCode": "THB",
+        "itemCount": 1,
+        "status": "Picking",
+        "sourceStatus": "confirmed",
+        "lastSyncDate": "2026-10-09 21:52",
+        "warehouseId": 1,
+        "pickListNo": "PL-QA-MIXED",
+        "cancelledReason": null,
+        "cancelledBy": "System",
+        "cancelledDate": null
+      },
+      {
+        "orderId": 107,
+        "internalOrderNo": "QA-CROSS-CHANNEL",
+        "sourceOrderNo": "QA-CROSS-ID",
+        "externalOrderId": "QA-CROSS-ID",
+        "date": "2026-10-09 21:52",
+        "createdDate": "2026-10-09 21:52",
+        "updatedDate": "2026-10-09 21:52",
+        "trackingNumbers": [],
+        "channel": "QA Makro",
+        "customer": "Synthetic other channel",
+        "customerPhone": null,
+        "shippingAddress": null,
+        "products": [],
+        "items": [],
+        "total": 0.00,
+        "currencyCode": "THB",
+        "itemCount": 0,
+        "status": "Picking",
+        "sourceStatus": null,
+        "lastSyncDate": null,
+        "warehouseId": 1,
+        "pickListNo": null,
+        "cancelledReason": null,
+        "cancelledBy": "System",
+        "cancelledDate": null
+      }
+    ],
+    "tabs": {
+      "all": 7,
+      "awaitingConfirmation": 1,
+      "pending": 1,
+      "picking": 2,
+      "shipping": 1,
+      "completed": 1,
+      "cancelled": 1
+    },
+    "pagination": {
+      "page": 1,
+      "pageSize": 10,
+      "totalCount": 2,
+      "totalPages": 1
+    },
+    "pickLists": [
+      {
+        "pickListNo": "PL-QA-MIXED",
+        "revision": 1,
+        "documentOrderCount": 2,
+        "matchedOrderCount": 1,
+        "actionableOrderIds": [
+          103
+        ]
+      }
+    ],
+    "workflowPolicy": {
+      "maxShippingLabelOrders": 50
+    }
+  },
+  "filteredPickingOrders": {
+    "orders": [
+      {
+        "orderId": 103,
+        "internalOrderNo": "QA-103",
+        "sourceOrderNo": "QA-SOURCE-103",
+        "externalOrderId": "QA-EXTERNAL-103",
+        "date": "2026-10-09 21:52",
+        "createdDate": "2026-10-09 21:52",
+        "updatedDate": "2026-10-09 21:52",
+        "trackingNumbers": [],
+        "channel": "QA Axtra",
+        "customer": "Synthetic Customer",
+        "customerPhone": null,
+        "shippingAddress": null,
+        "products": [
+          "Synthetic Product"
+        ],
+        "items": [
+          {
+            "orderItemId": 56,
+            "productId": null,
+            "externalProductId": null,
+            "sku": "QA-SKU",
+            "productName": "Synthetic Product",
+            "quantity": 1.000,
+            "unit": "piece",
+            "unitPrice": 10.00,
+            "discountAmount": 0.00,
+            "lineTotal": 10.00
+          }
+        ],
+        "total": 10.00,
+        "currencyCode": "THB",
+        "itemCount": 1,
+        "status": "Picking",
+        "sourceStatus": "confirmed",
+        "lastSyncDate": "2026-10-09 21:52",
+        "warehouseId": 1,
+        "pickListNo": "PL-QA-MIXED",
+        "cancelledReason": null,
+        "cancelledBy": "System",
+        "cancelledDate": null
+      }
+    ],
+    "tabs": {
+      "all": 1,
+      "awaitingConfirmation": 0,
+      "pending": 0,
+      "picking": 1,
+      "shipping": 0,
+      "completed": 0,
+      "cancelled": 0
+    },
+    "pagination": {
+      "page": 1,
+      "pageSize": 10,
+      "totalCount": 1,
+      "totalPages": 1
+    },
+    "pickLists": [
+      {
+        "pickListNo": "PL-QA-MIXED",
+        "revision": 1,
+        "documentOrderCount": 2,
+        "matchedOrderCount": 1,
+        "actionableOrderIds": [
+          103
+        ]
+      }
+    ],
+    "workflowPolicy": {
+      "maxShippingLabelOrders": 50
+    }
+  },
+  "operation": {
+    "operationId": "a836190587a54a79accd5368dd797f53",
+    "state": "Succeeded",
+    "httpStatus": 200,
+    "result": {
+      "completedCount": 1
+    }
+  },
+  "quantities": [
+    {
+      "value": 0.001,
+      "pdfText": "0.001"
+    },
+    {
+      "value": 1.234,
+      "pdfText": "1.234"
+    }
+  ]
+}
