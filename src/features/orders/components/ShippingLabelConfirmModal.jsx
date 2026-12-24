@@ -1,6 +1,9 @@
 import OrderConfirmationDialog from './OrderConfirmationDialog';
+import { needsAmazeWaybill } from '../hooks/useOrderReports';
 
-export default function ShippingLabelConfirmModal({ selectedOrders, isPrintingLabels, pickingActionError, onClose, onConfirm }) {
+export default function ShippingLabelConfirmModal({ selectedOrders, isPrintingLabels, shippingLabelProgress = '', pickingActionError, onClose, onConfirm }) {
+  const missingAmazeWaybillCount = selectedOrders.filter(needsAmazeWaybill).length;
+
   return (
     <OrderConfirmationDialog titleId="shipping-print-confirm-title" busy={isPrintingLabels} onClose={onClose}>
     <div className="pick-confirm-icon shipping-print-confirm-icon" aria-hidden="true">
@@ -35,8 +38,15 @@ export default function ShippingLabelConfirmModal({ selectedOrders, isPrintingLa
     </div>
     <div className="pick-confirm-notice">
       <span>!</span>
-      <p>กรุณาตรวจสอบรายการอีกครั้งก่อนสร้างเอกสาร ระบบจะเปลี่ยนสถานะ Order เป็น Shipping เมื่อสร้างใบปะหน้าสำเร็จ การยกเลิกหน้าต่างพิมพ์จะไม่ย้อนสถานะ</p>
+      <p>
+        {missingAmazeWaybillCount > 0
+          ? `พบ ${missingAmazeWaybillCount} รายการจาก Amaze ที่ยังไม่มีเลขพัสดุ ระบบจะสร้าง Waybill อัตโนมัติ (เลือกรอบนัดรับเร็วที่สุด) และดึงใบปะหน้าจาก Amaze ก่อนเปลี่ยนสถานะเป็น Shipping`
+          : 'กรุณาตรวจสอบรายการอีกครั้งก่อนสร้างเอกสาร ระบบจะเปลี่ยนสถานะ Order เป็น Shipping เมื่อสร้างใบปะหน้าสำเร็จ การยกเลิกหน้าต่างพิมพ์จะไม่ย้อนสถานะ'}
+      </p>
     </div>
+    {shippingLabelProgress && (
+      <p className="shipping-print-confirm-progress" role="status">{shippingLabelProgress}</p>
+    )}
     {pickingActionError && (
       <p className="shipping-print-confirm-error" role="alert">{pickingActionError}</p>
     )}
@@ -56,7 +66,7 @@ export default function ShippingLabelConfirmModal({ selectedOrders, isPrintingLa
         disabled={isPrintingLabels}
         onClick={onConfirm}
       >
-        {isPrintingLabels ? 'Creating Labels...' : 'Generate & Open Print'}
+        {isPrintingLabels ? (shippingLabelProgress || 'Creating Labels...') : 'Generate & Open Print'}
       </button>
     </div>
     </OrderConfirmationDialog>

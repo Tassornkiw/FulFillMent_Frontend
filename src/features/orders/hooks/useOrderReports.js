@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react';
-import { getPickListPdf, getShippingLabelPdfs, printShippingLabels } from '../api/reports';
+import { ensureAmazeWaybills, getPickListPdf, getShippingLabelPdfs, printShippingLabels } from '../api/reports';
 import { openPdfPrintDialog } from '../../../utils/printPdf';
 import { logger } from '../../../utils/logger';
+
+const WAYBILL_CHUNK_SIZE = 5;
+
+export function needsAmazeWaybill(order) {
+  const channel = String(order?.channel || '');
+  if (!/amaze|axtra/i.test(channel)) return false;
+  const trackingList = Array.isArray(order?.trackingNumbers)
+    ? order.trackingNumbers.filter(value => String(value || '').trim().length > 0)
+    : [];
+  return trackingList.length === 0;
+}
+
+function formatWaybillFailureMessage(failedItems, createdCount) {
+  const preview = failedItems
+    .slice(0, 3)
+    .map(item => `${item.sourceOrderNo || item.orderId}${item.error ? ` (${item.error})` : ''}`)
+    .join(', ');
+  const more = failedItems.length > 3 ? ` และอีก ${failedItems.length - 3} รายการ` : '';
+  const prefix = createdCount > 0 ? `สร้าง Waybill สำเร็จ ${createdCount} รายการ แต่ไม่สำเร็จ ${failedItems.length} รายการ` : `สร้าง Waybill ไม่สำเร็จ ${failedItems.length} รายการ`;
+  return `${prefix}: ${preview}${more} กรุณาติ๊กรายการที่มีปัญหาออกแล้วกดซ้ำ`;
+}
 
 export function useOrderReports({
   selectedOrders, selectedPickingGroups, clearSelection, refresh, setPickingActionError,
@@ -14,6 +35,7 @@ export function useOrderReports({
   const [isPickListReprintConfirmOpen, setIsPickListReprintConfirmOpen] = useState(false);
   const [isShippingLabelReprintConfirmOpen, setIsShippingLabelReprintConfirmOpen] = useState(false);
   const [isPrintingLabels, setIsPrintingLabels] = useState(false);
+  const [shippingLabelProgress, setShippingLabelProgress] = useState('');
   const [isShippingPrintConfirmOpen, setIsShippingPrintConfirmOpen] = useState(false);
   const [documentMessage, setDocumentMessage] = useState('');
   const [documentError, setDocumentError] = useState('');
@@ -77,10 +99,35 @@ export function useOrderReports({
     const orderIds = selectedOrders.map(order => order.orderId);
 
     setIsPrintingLabels(true);
+    setShippingLabelProgress('');
     setPickingActionError('');
     setDocumentError('');
     let generated = false;
     try {
+      const missingAmazeOrderIds = selectedOrders.filter(needsAmazeWaybill).map(order => order.orderId);
+      if (missingAmazeOrderIds.length > 0) {
+        let processed = 0;
+        let createdTotal = 0;
+        const failedItems = [];
+        for (let offset = 0; offset < missingAmazeOrderIds.length; offset += WAYBILL_CHUNK_SIZE) {
+          const chunk = missingAmazeOrderIds.slice(offset, offset + WAYBILL_CHUNK_SIZE);
+          setShippingLabelProgress(`กำลังสร้าง Waybill จาก Amaze (${Math.min(processed + chunk.length, missingAmazeOrderIds.length)}/${missingAmazeOrderIds.length})...`);
+          const waybillResult = await ensureAmazeWaybills(chunk);
+          processed += chunk.length;
+          createdTotal += waybillResult.createdCount;
+          for (const item of waybillResult.results) {
+            if (item.status === 'Failed') failedItems.push(item);
+          }
+        }
+        if (failedItems.length > 0) {
+          logger.warn('shipping_label.waybill_partial_failure', { createdTotal, failedCount: failedItems.length, failedOrderIds: failedItems.map(item => item.orderId) });
+          if (createdTotal > 0) refresh();
+          setPickingActionError(formatWaybillFailureMessage(failedItems, createdTotal));
+          return;
+        }
+        setShippingLabelProgress('สร้าง Waybill สำเร็จ กำลังสร้างใบปะหน้า PDF...');
+      }
+
       const { pdf } = await printShippingLabels(orderIds);
       generated = true;
       logger.info('shipping_label.generation_succeeded', { orderCount: selectedOrders.length, orderIds });
@@ -103,6 +150,7 @@ export function useOrderReports({
         if (requestError.outcomeUnknown) setIsShippingPrintConfirmOpen(false);
       }
     } finally {
+      setShippingLabelProgress('');
       setIsPrintingLabels(false);
     }
   };
@@ -181,7 +229,7 @@ export function useOrderReports({
 
   return {
     isPickListOpen, setIsPickListOpen, lastPickListNo, documentMessage, documentError, setDocumentError,
-    isReprinting, isReprintingShippingLabel, isPrintingLabels,
+    isReprinting, isReprintingShippingLabel, isPrintingLabels, shippingLabelProgress,
     isPickListReprintConfirmOpen, setIsPickListReprintConfirmOpen,
     isShippingLabelReprintConfirmOpen, setIsShippingLabelReprintConfirmOpen,
     isShippingPrintConfirmOpen, setIsShippingPrintConfirmOpen,

@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader';
 import DayFirstDateTimeInput from '../../../components/DayFirstDateTimeInput';
-import AmazeOrderPreviewPanel from '../components/AmazeOrderPreviewPanel';
+import AmazeSyncConfirmModal from '../components/AmazeSyncConfirmModal';
+import AmazeSyncResultPanel from '../components/AmazeSyncResultPanel';
+import { canSyncAmazeChannel } from '../api/orderIntegration';
 import { useOrderIntegration } from '../hooks/useOrderIntegration';
 import './OrderIntegrationPage.css';
 
-function formatLastFetch(date) {
+function formatLastSync(date) {
   if (!date) return '—';
   return new Intl.DateTimeFormat('en-GB', {
     day: '2-digit', month: 'short', year: 'numeric',
@@ -15,61 +18,90 @@ function formatLastFetch(date) {
 
 function OrderIntegrationPage() {
   const session = useOutletContext();
-  const { updatedFrom, setUpdatedFrom, updatedTo, setUpdatedTo, busy, error, notice,
-    channels, channelsError, channelsLoading, results, fetchingChannelId, latestResponse,
-    invalidDate, invalidRange, runFetch, clearDates, reloadChannels } = useOrderIntegration(session?.token);
+  const [confirmChannel, setConfirmChannel] = useState(null);
+  const { updatedFrom, setUpdatedFrom, updatedTo, setUpdatedTo, busy, error, notice, noticeTone,
+    channels, channelsError, channelsLoading, results, syncingChannelId, syncProgress, syncResult,
+    invalidDate, invalidRange, runSync, stopSync, clearSyncResult, clearDates, reloadChannels } = useOrderIntegration(session?.token, session?.user_id);
+
+  function handleConfirmSync(channel) {
+    setConfirmChannel(null);
+    runSync(channel);
+  }
 
   return (
     <div className="order-integration-page page-container">
-      <PageHeader title="Order Integration" description="ดึงรายการ Order จากช่องทางขายที่เชื่อมต่อไว้" icon="integration" />
+      <PageHeader title="Order Integration" description="ซิงก์รายการ Order จากช่องทางขายที่เชื่อมต่อไว้เข้าสู่ระบบ Fulfillment" icon="integration" />
 
       <section className="integration-filter-card" aria-label="Order update date and time range">
         <div className="integration-filter-title">
           <span>Update date & time range</span>
-          <small>ใช้ช่วงวันและเวลานี้กับการดึงข้อมูลทุกช่องทาง · เวลาอ้างอิงตามเครื่องของคุณ</small>
+          <small>ใช้ช่วงวันและเวลานี้กับการซิงก์ข้อมูลทุกช่องทาง · เวลาอ้างอิงตามเครื่องของคุณ</small>
         </div>
         <div className="integration-date-fields">
-          <DayFirstDateTimeInput label="UPDATED FROM" value={updatedFrom} onChange={setUpdatedFrom} />
+          <DayFirstDateTimeInput label="UPDATED FROM" value={updatedFrom} onChange={setUpdatedFrom} disabled={busy} />
           <span className="integration-date-divider">—</span>
-          <DayFirstDateTimeInput label="UPDATED TO" value={updatedTo} onChange={setUpdatedTo} />
-          <button className="integration-button integration-button-quiet" type="button" onClick={clearDates}>Clear</button>
+          <DayFirstDateTimeInput label="UPDATED TO" value={updatedTo} onChange={setUpdatedTo} disabled={busy} />
+          <button className="integration-button integration-button-quiet" type="button" disabled={busy} onClick={clearDates}>Clear</button>
         </div>
         {invalidRange && <p className="integration-error" role="alert">{invalidDate ? 'กรุณาระบุวันที่และเวลาในรูปแบบ dd/mm/yyyy HH:mm' : 'Updated To ต้องไม่ก่อน Updated From'}</p>}
       </section>
 
       <section className="integration-channels" aria-label="Connected sales channels">
         <div className="integration-section-heading">
-          <div><h2>Sales channels</h2><p>Orders Fetched คือจำนวนที่ API ส่งกลับในรอบล่าสุด ไม่ใช่จำนวนที่บันทึกลงฐานข้อมูล</p></div>
+          <div><h2>Sales channels</h2><p>กด Sync orders เพื่อดึงและบันทึก Order จากช่องทางขายเข้าฐานข้อมูลจริง</p></div>
           <button className="integration-button integration-button-primary" type="button" disabled title="เปิดใช้ได้เมื่อ Backend ของทุกช่องทางพร้อม">
-            Fetch all
+            Sync all
           </button>
         </div>
         <div className="integration-table-wrap">
           <table className="integration-table">
-            <thead><tr><th>SALES CHANNEL</th><th>LAST FETCH</th><th>ORDERS FETCHED</th><th>ACTION</th></tr></thead>
+            <thead><tr><th>SALES CHANNEL</th><th>LAST SYNC</th><th>ORDERS SYNCED</th><th>ACTION</th></tr></thead>
             <tbody>
               {channelsLoading ? <tr><td colSpan="4" role="status">กำลังโหลดช่องทางขาย…</td></tr>
                 : channelsError ? <tr><td colSpan="4"><span role="alert">{channelsError}</span> <button className="integration-button integration-button-quiet" type="button" onClick={reloadChannels}>Retry</button></td></tr>
                 : channels.length === 0 ? <tr><td colSpan="4">ไม่พบช่องทางขายที่เปิดใช้งานและผูกกับ Integration</td></tr>
                 : channels.map(channel => {
                   const result = results[channel.integrationChannelId];
+                  const canSync = canSyncAmazeChannel(channel);
+                  const isSyncingThis = syncingChannelId === channel.integrationChannelId;
                   return <tr key={channel.integrationChannelId}>
-                    <td><div className="integration-channel"><span className={`integration-logo ${channel.canFetchOrders ? 'amaze' : 'mirakl'}`} aria-hidden="true">{channel.integrationName?.slice(0, 2).toUpperCase()}</span><span><strong>{channel.integrationName}</strong><small>{channel.sourceChannelName}</small></span></div></td>
-                    <td>{formatLastFetch(result?.fetchedAt)}</td>
-                    <td className="integration-number">{result?.count ?? '—'}</td>
-                    <td><button className={`integration-button ${channel.canFetchOrders ? 'integration-button-primary' : 'integration-button-disabled'}`} type="button" disabled={!channel.canFetchOrders || busy || invalidRange} onClick={() => runFetch(channel)} title={channel.canFetchOrders ? undefined : 'Backend ยังไม่รองรับการดึง Orders ของช่องทางนี้'}>{fetchingChannelId === channel.integrationChannelId ? 'Fetching…' : channel.canFetchOrders ? 'Fetch orders' : 'Coming soon'}</button></td>
+                    <td><div className="integration-channel"><span className={`integration-logo ${canSync ? 'amaze' : 'mirakl'}`} aria-hidden="true">{channel.integrationName?.slice(0, 2).toUpperCase()}</span><span><strong>{channel.integrationName}</strong><small>{channel.sourceChannelName}</small></span></div></td>
+                    <td>{formatLastSync(result?.syncedAt)}</td>
+                    <td className="integration-number">
+                      {result?.count ?? '—'}
+                      {result && <small className="integration-sync-meta">สร้างใหม่ {result.createdCount} · อัปเดต {result.updatedCount}</small>}
+                    </td>
+                    <td>
+                      <button
+                        className={`integration-button ${canSync ? 'integration-button-primary' : 'integration-button-disabled'}`}
+                        type="button"
+                        disabled={!canSync || busy || invalidRange}
+                        onClick={() => setConfirmChannel(channel)}
+                        title={canSync ? undefined : 'Backend ยังไม่รองรับการซิงก์ Orders ของช่องทางนี้'}
+                      >
+                        {isSyncingThis ? `Syncing p.${syncProgress?.currentPage ?? 1}…` : canSync ? 'Sync orders' : 'Coming soon'}
+                      </button>
+                    </td>
                   </tr>;
                 })}
             </tbody>
           </table>
         </div>
       </section>
-      <p className="integration-footnote">ช่องทางขายอ่านจาก Database · Last Fetch และ Orders Fetched แสดงผลเฉพาะการดึงในหน้าจอนี้ เมื่อรีเฟรชหน้าจะเริ่มใหม่</p>
-      {notice && <div className="integration-message success" role="status">{notice}</div>}
+      <p className="integration-footnote">ช่องทางขายอ่านจาก Database · Last Sync และ Orders Synced แสดงผลเฉพาะรอบล่าสุดในหน้าจอนี้ เมื่อรีเฟรชหน้าจะเริ่มใหม่ (Order ที่ซิงก์แล้วอยู่ในฐานข้อมูลและดูได้ที่หน้า Orders)</p>
+      {notice && <div className={`integration-message ${noticeTone}`} role="status">{notice}</div>}
       {error && <div className="integration-message error" role="alert">{error}</div>}
 
-      <AmazeOrderPreviewPanel channels={channels} latestResponse={latestResponse} />
+      <AmazeSyncResultPanel syncResult={syncResult} syncProgress={syncProgress} onStop={stopSync} onClear={clearSyncResult} />
 
+      <AmazeSyncConfirmModal
+        channel={confirmChannel}
+        updatedFrom={updatedFrom}
+        updatedTo={updatedTo}
+        busy={busy}
+        onConfirm={handleConfirmSync}
+        onCancel={() => setConfirmChannel(null)}
+      />
     </div>
   );
 }

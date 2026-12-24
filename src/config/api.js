@@ -33,6 +33,7 @@ export const API_ENDPOINTS = {
   AMAZE: {
     LOGIN: `${API_BASE_URL}/integrations/amaze/login`,
     ORDERS: `${API_BASE_URL}/integrations/amaze/orders`,
+    ENSURE_WAYBILLS: `${API_BASE_URL}/integrations/amaze/orders/ensure-waybills`,
   },
 };
 

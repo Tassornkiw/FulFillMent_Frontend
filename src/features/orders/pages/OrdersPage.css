@@ -1853,6 +1853,14 @@ body.modal-open {
   background: #22c55e;
 }
 
+.shipping-print-confirm-progress {
+  margin: 12px 0 0;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 .shipping-print-confirm-error {
   margin: 12px 0 0;
   color: #b91c1c;
@@ -2575,6 +2583,25 @@ body.modal-open {
   border: 1px solid #bfdbfe;
   white-space: nowrap;
   font-weight: 700;
+}
+
+.pick-list-group-summary .picking-action-hint {
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.order-out-of-range-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  white-space: nowrap;
 }
 
 .pick-list-products {

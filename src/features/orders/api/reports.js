@@ -1,7 +1,26 @@
-import { API_ENDPOINTS } from '../../../config';
-import { requestBlob } from '../../../api/request';
+import { API_ENDPOINTS, API_LONG_TIMEOUT_MS } from '../../../config';
+import { requestBlob, requestJson } from '../../../api/request';
 import { requestMutationBlob } from '../../../api/mutation';
+import { arrayOf, isCount, isNonEmptyString, isPositiveInteger, isString, nullable, objectOf } from '../../../api/validation';
 const pickListHeaders = headers => Boolean(headers.get('X-Pick-List-Number')?.trim());
+
+const waybillItemOutcome = objectOf({
+  orderId: isPositiveInteger,
+  sourceOrderNo: isString,
+  status: isNonEmptyString,
+  trackingNo: nullable(isString),
+  labelUrl: nullable(isString),
+  error: nullable(isString),
+});
+
+const ensureWaybillsResult = objectOf({
+  totalCount: isCount,
+  createdCount: isCount,
+  alreadyReadyCount: isCount,
+  skippedCount: isCount,
+  failedCount: isCount,
+  results: arrayOf(waybillItemOutcome),
+});
 
 export async function printPickList(orderIds, signal) {
   try {
@@ -45,6 +64,17 @@ export async function regeneratePickList(pickListNo, signal) {
     if (failure.details !== undefined) failure.pickListNo = failure.details?.pickListNo || pickListNo;
     throw failure;
   }
+}
+
+export async function ensureAmazeWaybills(orderIds, signal) {
+  return requestJson(API_ENDPOINTS.AMAZE.ENSURE_WAYBILLS, {
+    method: 'POST',
+    json: { orderIds },
+    signal,
+    timeoutMs: API_LONG_TIMEOUT_MS,
+    errorMessage: 'ไม่สามารถสร้าง Waybill จาก Amaze ได้',
+    validate: ensureWaybillsResult,
+  });
 }
 
 export async function printShippingLabels(orderIds, signal) {

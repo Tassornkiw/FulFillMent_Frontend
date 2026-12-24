@@ -201,7 +201,7 @@ function OrdersPage() {
           {reports.documentMessage && <div className="pick-success" role="status">{reports.documentMessage}</div>}
           <OrdersSelectionToolbar activeTab={activeTab} selection={selection} reports={reports} actions={actions}
             mutationBlocked={mutationBlocked} pickingActionError={pickingActionError} />
-          <OrdersTable {...{ displayedOrders, activeTab, pickingGroups, selectedOrderIds, sortConfig, actionMenu, changeSort, toggleOrder, togglePickListOrders, setSelectedOrderIds, toggleActionMenu }} />
+          <OrdersTable {...{ displayedOrders, activeTab, pickingGroups, selectedOrderIds, sortConfig, actionMenu, changeSort, toggleOrder, togglePickListOrders, setSelectedOrderIds, toggleActionMenu, dateFrom: filters.dateFrom, dateTo: filters.dateTo }} />
           <OrdersPagination {...{ pagination, pageSize, activeTab, loading, changePage, changePageSize }} pageSizeOptions={PAGE_SIZE_OPTIONS} />
         </div>
       )}

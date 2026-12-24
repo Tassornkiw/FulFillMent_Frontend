@@ -3,7 +3,7 @@ import { fetchApi } from './client';
 import { requestJson, requestBlob } from './request';
 import { completeOrders } from '../features/orders/api/orders';
 import { printPickList } from '../features/orders/api/reports';
-import { fetchIntegrationOrders, previewAmazeOrders } from '../features/order-integration/api/orderIntegration';
+import { syncAmazeOrders } from '../features/order-integration/api/orderIntegration';
 import { API_TIMEOUT_MS, API_LONG_TIMEOUT_MS } from '../config/api';
 import { logger } from '../utils/logger';
 
@@ -22,8 +22,7 @@ describe('API request deadlines and cancellation', () => {
     ['normal API', () => fetchApi('/Order'), API_TIMEOUT_MS],
     ['mutation', () => completeOrders([7]), API_TIMEOUT_MS],
     ['PDF', () => printPickList([7]), API_LONG_TIMEOUT_MS],
-    ['integration fetch', () => fetchIntegrationOrders({ canFetchOrders: true, fetchPath: '/integrations/amaze/orders', integrationName: 'Amaze' }, {}), API_LONG_TIMEOUT_MS],
-    ['integration preview', () => previewAmazeOrders(7, {}), API_LONG_TIMEOUT_MS],
+    ['integration sync', () => syncAmazeOrders({ integrationChannelId: 7, integrationCode: 'AMAZE', sourceChannelCode: 'AXTRA_MALL', canFetchOrders: true, integrationName: 'Amaze' }, {}), API_LONG_TIMEOUT_MS],
   ])('bounds a stalled %s without retrying or clearing the session', async (_kind, request, deadline) => {
     fetch.mockImplementation(never);
     const result = request().catch(error => error);

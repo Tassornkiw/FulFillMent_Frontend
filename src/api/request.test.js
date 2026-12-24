@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { completeOrders, getOrders } from '../features/orders/api/orders';
 import { getPickListPdf, printPickList, printShippingLabels } from '../features/orders/api/reports';
 import { deleteManagement, saveManagement } from '../features/user-management/api/userManagement';
-import { fetchIntegrationOrders, getOrderIntegrationChannels, previewAmazeOrders } from '../features/order-integration/api/orderIntegration';
+import { getOrderIntegrationChannels, syncAmazeOrders } from '../features/order-integration/api/orderIntegration';
 import { orderList, managementSnapshot } from '../test/apiFixtures';
 
 vi.mock('../utils/logger', () => ({ logger: { createRequestId: () => 'req-test', debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -81,23 +81,26 @@ describe('shared request handling across API modules', () => {
   });
 
   it('rejects an integration business failure returned with HTTP 200', async () => {
-    fetch.mockResolvedValue(new Response('{"succeeded":false,"message":"Preview failed"}'));
+    fetch.mockResolvedValue(new Response('{"succeeded":false,"message":"Sync failed"}'));
     const signal = new AbortController().signal;
-    await expect(previewAmazeOrders(5, { orders: [] }, signal)).rejects.toMatchObject({ status: 200, message: 'Preview failed' });
+    await expect(syncAmazeOrders({ integrationChannelId: 5, integrationCode: 'AMAZE', sourceChannelCode: 'AXTRA_MALL', canFetchOrders: true, integrationName: 'Amaze' }, {}, signal))
+      .rejects.toMatchObject({ status: 200, message: 'Sync failed' });
     expect(fetch.mock.calls[0][1].signal.aborted).toBe(false);
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ integrationChannelId: 5, response: { orders: [] } });
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ integrationChannelId: 5, fetchAllPages: true });
     expect(localStorage.getItem('token')).toBe('first-token');
   });
 
   it('reports seller authentication failure without clearing the warehouse session', async () => {
     fetch.mockResolvedValue(new Response('{"succeeded":false,"message":"Seller token expired"}', { status: 401 }));
-    await expect(fetchIntegrationOrders({ canFetchOrders: true, fetchPath: '/integrations/amaze/orders', integrationName: 'Amaze' },
+    await expect(syncAmazeOrders({ integrationChannelId: 7, integrationCode: 'AMAZE', sourceChannelCode: 'AXTRA_MALL', canFetchOrders: true, integrationName: 'Amaze' },
       { updatedFrom: '2026-10-05T10:00:00+07:00', updatedTo: '2026-10-05T11:00:00+07:00' }))
       .rejects.toMatchObject({ status: 401, message: 'Seller token expired' });
     expect(localStorage.getItem('token')).toBe('first-token');
-    const query = new URL(fetch.mock.calls[0][0]).searchParams;
-    expect(query.get('updated_from')).toBe('2026-10-05T03:00:00.000Z');
-    expect(query.get('updated_to')).toBe('2026-10-05T04:00:00.000Z');
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      integrationChannelId: 7,
+      fetchAllPages: true,
+      query: { updated_from: '2026-10-05T03:00:00.000Z', updated_to: '2026-10-05T04:00:00.000Z' },
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

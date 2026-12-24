@@ -9,7 +9,7 @@ import OrderDetailModal from './OrderDetailModal';
 export default function OrdersDialogs({ selection, reports, actions, details, mutationBlocked, pickingActionError, onPrintRevised }) {
   const { orders: selectedOrders, pickLists: selectedPickingGroups, shippingSelectionTooLarge } = selection;
   const {
-    isPickListOpen, setIsPickListOpen, setDocumentError, isReprinting, isReprintingShippingLabel, isPrintingLabels,
+    isPickListOpen, setIsPickListOpen, setDocumentError, isReprinting, isReprintingShippingLabel, isPrintingLabels, shippingLabelProgress,
     isPickListReprintConfirmOpen, setIsPickListReprintConfirmOpen,
     isShippingLabelReprintConfirmOpen, setIsShippingLabelReprintConfirmOpen,
     isShippingPrintConfirmOpen, setIsShippingPrintConfirmOpen,
@@ -44,7 +44,7 @@ export default function OrdersDialogs({ selection, reports, actions, details, mu
 
       {isShippingLabelReprintConfirmOpen && selectedOrders.length > 0 && <ShippingLabelReprintConfirmModal {...{ selectedOrders, isReprintingShippingLabel }} onClose={() => setIsShippingLabelReprintConfirmOpen(false)} onConfirm={reprintSelectedShippingLabel} />}
 
-      {isShippingPrintConfirmOpen && selectedOrders.length > 0 && <ShippingLabelConfirmModal {...{ selectedOrders, pickingActionError }} isPrintingLabels={isPrintingLabels || mutationBlocked || shippingSelectionTooLarge} onClose={() => setIsShippingPrintConfirmOpen(false)} onConfirm={printSelectedShippingLabels} />}
+      {isShippingPrintConfirmOpen && selectedOrders.length > 0 && <ShippingLabelConfirmModal {...{ selectedOrders, pickingActionError, shippingLabelProgress }} isPrintingLabels={isPrintingLabels || mutationBlocked || shippingSelectionTooLarge} onClose={() => setIsShippingPrintConfirmOpen(false)} onConfirm={printSelectedShippingLabels} />}
 
       {isCompleteConfirmOpen && selectedOrders.length > 0 && <CompleteOrdersConfirmModal {...{ selectedOrders }} isCompletingOrders={isCompletingOrders || mutationBlocked} onClose={() => setIsCompleteConfirmOpen(false)} onConfirm={confirmCompleteOrders} />}
 

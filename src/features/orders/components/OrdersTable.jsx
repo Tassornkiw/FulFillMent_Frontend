@@ -3,7 +3,15 @@ import { getStatusColor, getStatusLabel, getChannelClass } from '../../../utils/
 import { formatMoney, formatQuantity } from '../../../utils/numberFormat';
 import { formatLocalDateTime } from '../../../utils/localDateTime';
 import { getOrderProducts } from '../utils/orderProducts';
-export default function OrdersTable({ displayedOrders, activeTab, pickingGroups, selectedOrderIds, sortConfig, actionMenu, changeSort, toggleOrder, togglePickListOrders, setSelectedOrderIds, toggleActionMenu }) {
+function isOutsideDateRange(orderDate, dateFrom, dateTo) {
+  if (!orderDate || (!dateFrom && !dateTo)) return false;
+  const match = String(orderDate).match(/^(\d{4}-\d{2}-\d{2})/);
+  if (!match) return false;
+  const day = match[1];
+  return (Boolean(dateFrom) && day < dateFrom) || (Boolean(dateTo) && day > dateTo);
+}
+
+export default function OrdersTable({ displayedOrders, activeTab, pickingGroups, selectedOrderIds, sortConfig, actionMenu, changeSort, toggleOrder, togglePickListOrders, setSelectedOrderIds, toggleActionMenu, dateFrom = '', dateTo = '' }) {
   const canSelectOrders = ['pending', 'picking', 'shipping'].includes(activeTab);
   const showSelectionColumn = canSelectOrders;
   const selectableOrders = canSelectOrders ? displayedOrders : [];
@@ -43,7 +51,12 @@ export default function OrdersTable({ displayedOrders, activeTab, pickingGroups,
         </td>
       )}
       <td className="font-medium text-dark order-id-cell">{order.sourceOrderNo || '—'}</td>
-      <td className="order-date-cell">{formatLocalDateTime(order.date)}</td>
+      <td className="order-date-cell">
+        <div>{formatLocalDateTime(order.date)}</div>
+        {isGrouped && isOutsideDateRange(order.date, dateFrom, dateTo) && (
+          <span className="order-out-of-range-badge">นอกช่วงวันที่</span>
+        )}
+      </td>
       <td className="order-channel-cell"><span className={getChannelClass(order.channel)}>{order.channel}</span></td>
       <td className="font-medium text-dark order-customer-cell">{order.customer}</td>
       <td className="order-products-cell">

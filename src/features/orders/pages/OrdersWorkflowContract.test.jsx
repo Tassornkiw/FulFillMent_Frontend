@@ -59,3 +59,22 @@ it('uses the server limit for Shipping reprints while preserving larger Complete
   await user.click(screen.getByRole('checkbox', { name: 'Select order QA-51' }));
   expect(screen.getByRole('button', { name: 'Reprint Shipping Label' })).toBeEnabled();
 });
+
+it('marks sibling Picking orders outside the active date filter with an out-of-range badge', async () => {
+  const orders = [
+    { orderId: 201, sourceOrderNo: 'EXT-DAY1', status: 'Picking', date: '2020-01-01 10:15:00', total: 285, pickListNo: 'PL-MULTI-DAY', items: [] },
+    { orderId: 202, sourceOrderNo: 'EXT-TODAY', status: 'Picking', date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')} 09:45:00`, total: 345, pickListNo: 'PL-MULTI-DAY', items: [] },
+  ];
+  getOrders.mockResolvedValue({
+    orders,
+    tabs: { ...emptyTabs, all: 1, picking: 1 },
+    workflowPolicy: { maxShippingLabelOrders: 50 },
+    pickLists: [{ pickListNo: 'PL-MULTI-DAY', documentOrderCount: 2, revision: 1 }],
+  });
+  const user = userEvent.setup();
+  render(<OrdersPage />);
+  await screen.findByText('EXT-DAY1');
+  await user.click(screen.getByRole('button', { name: /^Picking/ }));
+  const badges = await screen.findAllByText('นอกช่วงวันที่');
+  expect(badges).toHaveLength(1);
+});

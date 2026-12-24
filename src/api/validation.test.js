@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { login, refreshCurrentUser, recordActivity, reauthenticate } from './auth';
 import { getOrders, completeOrders, cancelOrder, moveOrderBackToPending } from '../features/orders/api/orders';
 import { loadManagement, saveManagement, deleteManagement } from '../features/user-management/api/userManagement';
-import { getOrderIntegrationChannels, previewAmazeOrders, fetchIntegrationOrders } from '../features/order-integration/api/orderIntegration';
-import { orderList, orderRow, orderChange, managementSnapshot, integrationChannel, previewResult, previewOrder } from '../test/apiFixtures';
+import { getOrderIntegrationChannels, syncAmazeOrders } from '../features/order-integration/api/orderIntegration';
+import { orderList, orderRow, orderChange, managementSnapshot, integrationChannel, syncResult, syncOrderOutcome } from '../test/apiFixtures';
 import { SESSION_UPDATED_EVENT } from '../utils/session';
 
 vi.mock('../utils/logger', () => ({ logger: { createRequestId: () => 'validation-test', debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -41,11 +41,10 @@ describe('API success response validation', () => {
     ['channel list', () => getOrderIntegrationChannels(), { data: null }],
     ['channel name', () => getOrderIntegrationChannels(), { data: [{ ...integrationChannel, integrationName: {} }] }],
     ['channel enabled', () => getOrderIntegrationChannels(), { data: [{ ...integrationChannel, canFetchOrders: 'true' }] }],
-    ['Preview rows', () => previewAmazeOrders(7, {}), { ...previewResult, orders: {} }],
-    ['Preview packages', () => previewAmazeOrders(7, {}), { ...previewResult, orders: [{ ...previewOrder, packages: null }] }],
-    ['Preview tracking', () => previewAmazeOrders(7, {}), { ...previewResult, orders: [{ ...previewOrder, packages: [{ items: [], trackingNumbers: {} }] }] }],
-    ['Preview issue', () => previewAmazeOrders(7, {}), { ...previewResult, issues: [{ message: {} }] }],
-    ['raw provider response', () => fetchIntegrationOrders(integrationChannel, {}), null],
+    ['sync result rows', () => syncAmazeOrders(integrationChannel, {}), { ...syncResult, orders: null }],
+    ['sync result counts', () => syncAmazeOrders(integrationChannel, {}), { ...syncResult, createdCount: -1 }],
+    ['sync outcome action', () => syncAmazeOrders(integrationChannel, {}), { ...syncResult, orders: [{ ...syncOrderOutcome, action: '' }] }],
+    ['sync outcome review flag', () => syncAmazeOrders(integrationChannel, {}), { ...syncResult, orders: [{ ...syncOrderOutcome, requiresReview: 'false' }] }],
   ])('rejects malformed %s without replaying the action or changing the session', async (_name, action, data) => {
     fetch.mockResolvedValue(json(data));
     await expect(action()).rejects.toMatchObject({ name: 'ApiResponseError', code: 'invalid_response' });
@@ -81,19 +80,11 @@ describe('API success response validation', () => {
     ['Orders', () => getOrders(), orderList],
     ['management', () => loadManagement(), managementSnapshot],
     ['channels', () => getOrderIntegrationChannels(), { data: [] }],
-    ['Preview', () => previewAmazeOrders(7, {}), previewResult],
+    ['Amaze sync', () => syncAmazeOrders(integrationChannel, {}), { ...syncResult, fetchedCount: 1, createdCount: 1, orders: [syncOrderOutcome] }],
     ['nullable Order fields', () => getOrders(), { ...orderList, orders: [{ ...orderRow, customer: null, pickListNo: null, sourceStatus: null }] }],
   ])('accepts valid empty/nullable %s and additional Backend fields', async (_name, action, data) => {
     fetch.mockResolvedValue(json({ ...data, futureField: { enabled: true } }));
     await expect(action()).resolves.toBeDefined();
-  });
-
-  it('accepts a fully nested Preview with nullable provider labels', async () => {
-    const data = { ...previewResult, returnedCount: 1, orders: [{ ...previewOrder, packages: [{ packageNumber: null,
-      trackingNumbers: ['ABC'], items: [{ productName: null, sku: null, sellerSku: 'SKU', quantity: null }] }],
-    requests: [{ type: null, status: 'confirmed', reason: null }], issues: [{ message: 'Check status' }] }] };
-    fetch.mockResolvedValue(json(data));
-    await expect(previewAmazeOrders(7, {})).resolves.toEqual(data);
   });
 
   it('accepts an issued session and stores the validated timing', async () => {
